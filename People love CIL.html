@@ -1,0 +1,1172 @@
+```react
+ React, { useState, useEffect } from 'react';
+
+// ==========================================
+// MOCK DATA (양천CIL 맞춤 초기 샘플 데이터)
+// ==========================================
+const INITIAL_POSTS = [
+  {
+    id: 1,
+    title: '양천자립생활센터 자조모임 참여 후기 🌟',
+    content: '어제 진행된 보드게임 자조모임에 다녀왔습니다. 처음에는 어색했지만 다른 회원분들과 이야기 나누며 공감대를 가질 수 있어서 너무 기뻤어요. 다음 모임도 꼭 참석하겠습니다!',
+    author: '희망날개',
+    date: '2026-06-14',
+    comments: [
+      { id: 1, author: '양천CIL지기', content: '좋은 후기 감사드립니다! 다음 모임에는 더 재밌는 프로그램으로 준비해 놓을게요 😊', date: '2026-06-14' }
+    ]
+  },
+  {
+    id: 2,
+    title: '장애인 자립생활 정보 책자 공유',
+    content: '센터 4층 사무국에 방문하시면 서울시 양천구에서 지원하는 장애인 자립 자금 및 활동지원 추가 급여 안내 책자를 무료로 받아 가실 수 있습니다. 참고하세요!',
+    author: '정보나눔이',
+    date: '2026-06-11',
+    comments: []
+  }
+];
+
+const INITIAL_PHOTOS = [
+  {
+    id: 1,
+    title: '2026 사람사랑 양천CIL 봄 나들이 🌸',
+    imageUrl: 'https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?auto=format&fit=crop&w=600&q=80',
+    author: '조직사업팀',
+    date: '2026-06-12',
+    likes: 24
+  },
+  {
+    id: 2,
+    title: '자립생활 아카데미 수료식 현장 🎓',
+    imageUrl: 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=600&q=80',
+    author: '교육담당실',
+    date: '2026-06-08',
+    likes: 19
+  }
+];
+
+const INITIAL_EVENTS = [
+  { id: 1, date: '2026-06-17', title: '문화여가 자조모임 「해바라기」', time: '14:00', type: 'program' },
+  { id: 2, date: '2026-06-19', title: '장애인 권익옹호 실천 행동의 날', time: '13:30', type: 'workshop' },
+  { id: 3, date: '2026-06-24', title: '하반기 자립 역량 강화 아카데미', time: '15:00', type: 'seminar' }
+];
+
+const INITIAL_COUNSELS = [
+  {
+    id: 1,
+    name: '박민우',
+    phone: '010-2345-6789',
+    category: '주거/자립 부문',
+    content: '양천구 관내에서 장애인 체험홈이나 자립생활주택을 신청하고 싶습니다. 모집 요건과 준비 절차가 어떻게 되나요?',
+    status: '접수 완료',
+    date: '2026-06-14'
+  },
+  {
+    id: 2,
+    name: '최예지',
+    phone: '010-8765-4321',
+    category: '심리/정서적 지원',
+    content: '중도 장애 판정을 받고 정서적인 불안감이 큽니다. 같은 아픔을 겪고 자립에 성공한 동료 상담사분과 속 깊은 대화를 나누고 싶습니다.',
+    status: '상담 완료',
+    date: '2026-06-13'
+  }
+];
+
+export default function App() {
+  // --- 상태 관리 ---
+  const [currentTab, setCurrentTab] = useState('home'); // home, photos, schedule, counseling, board
+  const [posts, setPosts] = useState(INITIAL_POSTS);
+  const [photos, setPhotos] = useState(INITIAL_PHOTOS);
+  const [events, setEvents] = useState(INITIAL_EVENTS);
+  const [counsels, setCounsels] = useState(INITIAL_COUNSELS);
+
+  // 관리자 모드 관련
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [showAdminModal, setShowAdminModal] = useState(false);
+  const [adminPasswordInput, setAdminPasswordInput] = useState('');
+  const [adminError, setAdminError] = useState('');
+
+  // 탭 변경 시 스크롤 최상단 이동
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [currentTab]);
+
+  // --- 게시글 추가 관련 상태 ---
+  const [newPostTitle, setNewPostTitle] = useState('');
+  const [newPostContent, setNewPostContent] = useState('');
+  const [newPostAuthor, setNewPostAuthor] = useState('');
+  const [activePostDetail, setActivePostDetail] = useState(null);
+  const [newCommentText, setNewCommentText] = useState('');
+
+  // --- 사진 추가 관련 상태 ---
+  const [newPhotoTitle, setNewPhotoTitle] = useState('');
+  const [newPhotoAuthor, setNewPhotoAuthor] = useState('');
+  const [newPhotoUrl, setNewPhotoUrl] = useState('');
+  const [showPhotoAddModal, setShowPhotoAddModal] = useState(false);
+
+  // --- 일정 추가 관련 상태 ---
+  const [newEventDate, setNewEventDate] = useState('');
+  const [newEventTitle, setNewEventTitle] = useState('');
+  const [newEventTime, setNewEventTime] = useState('14:00');
+  const [newEventType, setNewEventType] = useState('program');
+
+  // --- 상담 신청 폼 관련 상태 ---
+  const [counselForm, setCounselForm] = useState({
+    name: '',
+    phone: '',
+    category: '주거/자립 부문',
+    content: ''
+  });
+  const [counselSuccess, setCounselSuccess] = useState(false);
+
+  // --- 토스트 알림창 ---
+  const [toastMessage, setToastMessage] = useState('');
+
+  const showToast = (msg) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage('');
+    }, 2500);
+  };
+
+  // --- 비즈니스 로직 ---
+
+  // 관리자 인증 로그인
+  const handleAdminLogin = (e) => {
+    e.preventDefault();
+    if (adminPasswordInput === 'admin123') {
+      setIsAdmin(true);
+      setShowAdminModal(false);
+      setAdminPasswordInput('');
+      setAdminError('');
+      showToast('🔑 관리자(제작자) 모드가 활성화되었습니다.');
+    } else {
+      setAdminError('비밀번호가 틀렸습니다. (테스트용: admin123)');
+    }
+  };
+
+  const handleAdminLogout = () => {
+    setIsAdmin(false);
+    showToast('🔒 관리자 모드가 해제되었습니다.');
+  };
+
+  // 이미지 업로드 시뮬레이션
+  const handlePhotoUpload = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setNewPhotoUrl(reader.result);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // 사진 저장 등록
+  const handleAddPhotoSubmit = (e) => {
+    e.preventDefault();
+    if (!newPhotoTitle || !newPhotoAuthor) {
+      showToast('⚠️ 제목과 작성자를 모두 채워주세요.');
+      return;
+    }
+    const defaultImg = 'https://images.unsplash.com/photo-1531206715517-5c0ba140e2b8?auto=format&fit=crop&w=600&q=80';
+    const newPhotoItem = {
+      id: Date.now(),
+      title: newPhotoTitle,
+      author: newPhotoAuthor,
+      imageUrl: newPhotoUrl || defaultImg,
+      date: new Date().toISOString().split('T')[0],
+      likes: 0
+    };
+    setPhotos([newPhotoItem, ...photos]);
+    setNewPhotoTitle('');
+    setNewPhotoAuthor('');
+    setNewPhotoUrl('');
+    setShowPhotoAddModal(false);
+    showToast('📸 사진 게시판에 새 글이 업로드되었습니다.');
+  };
+
+  // 사진 좋아요 누르기
+  const handleLikePhoto = (id) => {
+    setPhotos(photos.map(p => p.id === id ? { ...p, likes: p.likes + 1 } : p));
+    showToast('❤️ 공감(좋아요)을 보냈습니다.');
+  };
+
+  // 자유 게시판 글 올리기
+  const handleAddPostSubmit = (e) => {
+    e.preventDefault();
+    if (!newPostTitle || !newPostContent || !newPostAuthor) {
+      showToast('⚠️ 작성자, 제목, 내용을 모두 입력해 주세요.');
+      return;
+    }
+    const newPostItem = {
+      id: Date.now(),
+      title: newPostTitle,
+      content: newPostContent,
+      author: newPostAuthor,
+      date: new Date().toISOString().split('T')[0],
+      comments: []
+    };
+    setPosts([newPostItem, ...posts]);
+    setNewPostTitle('');
+    setNewPostContent('');
+    setNewPostAuthor('');
+    showToast('📝 게시글이 정상적으로 등록되었습니다.');
+  };
+
+  // 자유글 댓글 등록
+  const handleAddComment = (postId) => {
+    if (!newCommentText.trim()) return;
+    const commentItem = {
+      id: Date.now(),
+      author: isAdmin ? '양천CIL(관리자)' : '양천이웃',
+      content: newCommentText,
+      date: new Date().toISOString().split('T')[0]
+    };
+
+    const updatedPosts = posts.map(post => {
+      if (post.id === postId) {
+        const updatedPost = { ...post, comments: [...post.comments, commentItem] };
+        setActivePostDetail(updatedPost);
+        return updatedPost;
+      }
+      return post;
+    });
+
+    setPosts(updatedPosts);
+    setNewCommentText('');
+    showToast('💬 댓글이 등록되었습니다.');
+  };
+
+  // 일정 추가 핸들러
+  const handleAddEventSubmit = (e) => {
+    e.preventDefault();
+    if (!newEventDate || !newEventTitle) {
+      showToast('⚠️ 날짜와 일정을 올바르게 입력해 주세요.');
+      return;
+    }
+    const newEventItem = {
+      id: Date.now(),
+      date: newEventDate,
+      title: newEventTitle,
+      time: newEventTime,
+      type: newEventType
+    };
+    setEvents([...events, newEventItem]);
+    setNewEventTitle('');
+    showToast('📅 일정이 정상 추가되었습니다.');
+  };
+
+  // 1:1 동료상담 접수
+  const handleCounselSubmit = (e) => {
+    e.preventDefault();
+    if (!counselForm.name || !counselForm.phone || !counselForm.content) {
+      showToast('⚠️ 상담 필수 정보를 기재해 주세요.');
+      return;
+    }
+    const newRequest = {
+      id: Date.now(),
+      name: counselForm.name,
+      phone: counselForm.phone,
+      category: counselForm.category,
+      content: counselForm.content,
+      status: '접수 완료',
+      date: new Date().toISOString().split('T')[0]
+    };
+
+    setCounsels([newRequest, ...counsels]);
+    setCounselSuccess(true);
+    setCounselForm({
+      name: '',
+      phone: '',
+      category: '주거/자립 부문',
+      content: ''
+    });
+    showToast('📨 비공개 상담 신청서가 전송되었습니다.');
+  };
+
+  // 상담 내역 상태 변경 (제작자 전용)
+  const handleUpdateCounselStatus = (id, newStatus) => {
+    setCounsels(counsels.map(c => c.id === id ? { ...c, status: newStatus } : c));
+    showToast(`🔄 상태가 [${newStatus}]로 업데이트되었습니다.`);
+  };
+
+  // 상담 내역 삭제 (제작자 전용)
+  const handleDeleteCounsel = (id) => {
+    setCounsels(counsels.filter(c => c.id !== id));
+    showToast('🗑️ 신청서가 내역에서 삭제되었습니다.');
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-100 flex flex-col justify-between font-sans antialiased text-slate-800">
+
+      {/* 1. 상단 내비게이션 헤더 */}
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm">
+        <div className="max-w-md mx-auto px-4 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-rose-500 to-indigo-600 flex items-center justify-center text-white font-bold text-xs shadow-md shadow-rose-100">
+              YCIL
+            </div>
+            <div>
+              <h1 className="text-sm font-bold tracking-tight bg-gradient-to-r from-rose-600 to-indigo-700 bg-clip-text text-transparent">
+                people love CIL
+              </h1>
+              <p className="text-[9px] text-slate-400 font-medium">사람사랑양천장애인자립생활센터</p>
+            </div>
+          </div>
+
+          {/* 관리자 모드 활성 버튼 */}
+          <div>
+            {isAdmin ? (
+              <button 
+                onClick={handleAdminLogout}
+                className="text-[11px] bg-red-50 hover:bg-red-100 text-red-600 font-semibold py-1.5 px-3 rounded-full border border-red-200 transition-colors flex items-center gap-1"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
+                관리자 로그아웃
+              </button>
+            ) : (
+              <button 
+                onClick={() => setShowAdminModal(true)}
+                className="text-[11px] bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold py-1.5 px-3 rounded-full border border-slate-200 transition-colors"
+              >
+                🔑 제작자 인증
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* 글로벌 토스트 팝업 */}
+      {toastMessage && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-slate-800 text-white text-xs py-2 px-4 rounded-full shadow-lg flex items-center gap-1.5 transition-all">
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {/* 2. 어플리케이션 내용 뷰포트 영역 */}
+      <main className="flex-grow max-w-md w-full mx-auto bg-white min-h-[calc(100vh-8rem)] pb-24 shadow-md border-x border-slate-200/50">
+
+        {/* ==========================================
+            TAB 1: 홈 메인 (HOME)
+            ========================================== */}
+        {currentTab === 'home' && (
+          <div className="animate-fadeIn">
+            {/* 메인 히어로 안내 배너 */}
+            <div className="p-4">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-700 via-purple-600 to-rose-500 text-white p-6 shadow-xl shadow-indigo-100">
+                <div className="relative z-10">
+                  <span className="inline-block bg-white/20 backdrop-blur-md text-[10px] px-2.5 py-1 rounded-full font-bold mb-3">
+                    사람사랑 양천CIL 공식 어플
+                  </span>
+                  <h2 className="text-lg font-extrabold leading-tight mb-2">
+                    오직 사람을 향하는 마음,<br />
+                    사람사랑양천자립생활센터
+                  </h2>
+                  <p className="text-[11px] text-indigo-50 font-light mb-4">
+                    양천구 지역사회의 차별 없는 자립 환경과 소통의 장을 만듭니다.
+                  </p>
+
+                  <div className="flex gap-2">
+                    <span className="text-[10px] text-white/90 bg-white/10 px-2 py-0.5 rounded font-medium">
+                      설립 18주년
+                    </span>
+                    <span className="text-[10px] text-white/90 bg-white/10 px-2 py-0.5 rounded font-medium">
+                      양천구 목동
+                    </span>
+                  </div>
+                </div>
+                {/* 비주얼 오버레이 데코레이션 */}
+                <div className="absolute -right-8 -bottom-8 w-36 h-36 bg-rose-400/20 rounded-full blur-2xl"></div>
+                <div className="absolute -left-8 -top-8 w-36 h-36 bg-indigo-400/20 rounded-full blur-2xl"></div>
+              </div>
+            </div>
+
+            {/* 바로가기 서비스 링크 (요청 사항 1번, 6번) */}
+            <div className="px-4 py-2">
+              <h3 className="text-xs font-extrabold text-slate-700 mb-3 flex items-center gap-1.5">
+                <span className="w-1 h-3.5 bg-rose-500 rounded-full"></span>
+                실시간 양천CIL 미디어 채널
+              </h3>
+              <div className="grid grid-cols-2 gap-3">
+                {/* 1. 사람사랑양천CIL 홈페이지 바로가기 */}
+                <a 
+                  href="http://www.ycil.co.kr/" 
+                  target="_blank" 
+                  rel="noreferrer"
+                  className="flex flex-col items-center justify-center p-4 bg-gradient-to-b from-indigo-50/50 to-white hover:from-indigo-50 border border-indigo-100 rounded-2xl text-center group transition-all duration-200"
+                >
+                  <div className="w-11 h-11 bg-indigo-500/10 text-indigo-600 rounded-full flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 4a2 2 0 00-2-2m-2 3h2a2 2 0 002-2V5a2 2 0 00-2-2h-3a2 2 0 00-2 2v3M3 19v0M14 10a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                  </div>
+                  <span className="text-xs font-bold text-slate-800">공식 웹사이트</span>
+                  <span className="text-[9px] text-slate-400 mt-0.5">www.ycil.co.kr</span>
+                </a>
+
+                {/* 2. 공식 유튜브 바로가기 */}
+                <a 
+                  href="https://youtube.com/channel/UCqWoV_tEfTBJ7vnEX90brdQ?si=p3mYEe1uXd_1Vaef" 
+                  target="_blank" 
+                  rel="noreferrer"
+                  className="flex flex-col items-center justify-center p-4 bg-gradient-to-b from-rose-50/50 to-white hover:from-rose-50 border border-rose-100 rounded-2xl text-center group transition-all duration-200"
+                >
+                  <div className="w-11 h-11 bg-rose-500/10 text-rose-600 rounded-full flex items-center justify-center mb-2 group-hover:scale-105 transition-transform">
+                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M23.498 6.163a3.003 3.003 0 0 0-2.11-2.11C19.518 3.545 12 3.545 12 3.545s-7.518 0-9.388.508a3.003 3.003 0 0 0-2.11 2.11C0 8.033 0 12 0 12s0 3.967.502 5.837a3.003 3.003 0 0 0 2.11 2.11c1.87.508 9.388.508 9.388.508s7.518 0 9.388-.508a3.003 3.003 0 0 0 2.11-2.11C24 15.967 24 12 24 12s0-3.967-.502-5.837zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                  </div>
+                  <span className="text-xs font-bold text-slate-800">공식 유튜브 채널</span>
+                  <span className="text-[9px] text-rose-500 mt-0.5 font-bold flex items-center gap-0.5">
+                    <span className="w-1 h-1 rounded-full bg-rose-500 inline-block animate-ping"></span>
+                    실시간 소식지
+                  </span>
+                </a>
+              </div>
+            </div>
+
+            {/* 바로가기 아이콘 퀵 네비게이션 */}
+            <div className="p-4 grid grid-cols-4 gap-2.5">
+              <button onClick={() => setCurrentTab('photos')} className="flex flex-col items-center gap-1.5 text-center bg-slate-50 hover:bg-slate-100/80 p-3 rounded-2xl transition-all">
+                <span className="text-xl">📸</span>
+                <span className="text-[10px] font-bold text-slate-700">활동사진</span>
+              </button>
+              <button onClick={() => setCurrentTab('schedule')} className="flex flex-col items-center gap-1.5 text-center bg-slate-50 hover:bg-slate-100/80 p-3 rounded-2xl transition-all">
+                <span className="text-xl">📅</span>
+                <span className="text-[10px] font-bold text-slate-700">센터일정</span>
+              </button>
+              <button onClick={() => setCurrentTab('counseling')} className="flex flex-col items-center gap-1.5 text-center bg-slate-50 hover:bg-slate-100/80 p-3 rounded-2xl transition-all">
+                <span className="text-xl">🤝</span>
+                <span className="text-[10px] font-bold text-slate-700">동료상담</span>
+              </button>
+              <button onClick={() => setCurrentTab('board')} className="flex flex-col items-center gap-1.5 text-center bg-slate-50 hover:bg-slate-100/80 p-3 rounded-2xl transition-all">
+                <span className="text-xl">🗣️</span>
+                <span className="text-[10px] font-bold text-slate-700">자유게판</span>
+              </button>
+            </div>
+
+            {/* 고정 공지사항 슬롯 */}
+            <div className="px-4 py-1">
+              <div className="bg-rose-500/10 border border-rose-500/20 text-rose-950 rounded-2xl p-3.5 flex items-start gap-3">
+                <span className="text-base mt-0.5">📢</span>
+                <div>
+                  <h4 className="text-xs font-bold">사람사랑 공지알림</h4>
+                  <p className="text-[11px] text-rose-900/85 mt-1 leading-relaxed">
+                    자립생활체험홈 입주 지원자를 정시 상시 모집 중입니다. 상담 및 도움이 필요하신 분들은 주저 마시고 동료상담을 신청해 주세요!
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 자유게시판 간단 피드 */}
+            <div className="px-4 py-4">
+              <div className="flex justify-between items-center mb-3">
+                <h3 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
+                  최근 자유 글마당
+                </h3>
+                <button onClick={() => setCurrentTab('board')} className="text-[11px] text-slate-400 hover:text-indigo-600 font-bold">더보기 +</button>
+              </div>
+              <div className="space-y-2.5">
+                {posts.slice(0, 2).map(post => (
+                  <div 
+                    key={post.id} 
+                    onClick={() => { setCurrentTab('board'); setActivePostDetail(post); }}
+                    className="p-3.5 border border-slate-100 rounded-2xl hover:border-indigo-100 transition-all cursor-pointer bg-slate-50/50"
+                  >
+                    <h4 className="text-xs font-bold text-slate-800 line-clamp-1">{post.title}</h4>
+                    <p className="text-[10px] text-slate-500 line-clamp-1 mt-1 leading-snug">{post.content}</p>
+                    <div className="flex items-center gap-2 mt-2 text-[9px] text-slate-400">
+                      <span>{post.author}</span>
+                      <span>•</span>
+                      <span>{post.date}</span>
+                      <span>•</span>
+                      <span className="text-rose-500 font-bold">댓글 {post.comments.length}개</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 하단 고객지원 및 양천센터 공식 정보 */}
+            <div className="px-4 pb-6">
+              <div className="bg-slate-50 rounded-2xl p-4 text-[11px] text-slate-500 space-y-1.5 border border-slate-100">
+                <p className="font-extrabold text-slate-700 flex items-center gap-1">
+                  🏢 사람사랑양천장애인자립생활센터 안내
+                </p>
+                <p>• 주소: 서울특별시 양천구 신목로 56, 삼중빌딩 4층</p>
+                <p>• 대표 전화: 02-2608-2979 | 팩스: 02-2608-2989</p>
+                <p>• 운영 시간: 주중 09:30 - 18:30 (공휴일 제외)</p>
+                <p>• 이메일: ycil@hanmail.net</p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==========================================
+            TAB 2: 사진 게시판 (PHOTOS)
+            ========================================== */}
+        {currentTab === 'photos' && (
+          <div className="p-4 animate-fadeIn">
+            <div className="flex justify-between items-center mb-4">
+              <div>
+                <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                  📸 소중한 일상 (사진 게시판)
+                </h2>
+                <p className="text-[10px] text-slate-400 mt-0.5">양천CIL 회원들이 만들어가는 아름다운 이야기입니다.</p>
+              </div>
+              <button 
+                onClick={() => setShowPhotoAddModal(true)}
+                className="bg-rose-500 hover:bg-rose-600 text-white font-bold text-[11px] py-2 px-3 rounded-xl flex items-center gap-1 shadow-md shadow-rose-100 transition-colors"
+              >
+                <span>➕ 사진 등록</span>
+              </button>
+            </div>
+
+            {/* 사진 추가 시뮬레이터 카드 */}
+            {showPhotoAddModal && (
+              <div className="mb-4 p-4 border border-rose-200 bg-rose-50/20 rounded-2xl animate-fadeIn">
+                <h3 className="text-xs font-bold text-rose-900 mb-2.5">새 일상 사진 등록</h3>
+                <form onSubmit={handleAddPhotoSubmit} className="space-y-3">
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-500 mb-1">이미지 선택</label>
+                    <input 
+                      type="file" 
+                      accept="image/*" 
+                      onChange={handlePhotoUpload}
+                      className="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-[11px] file:font-semibold file:bg-rose-100 file:text-rose-700 hover:file:bg-rose-200 cursor-pointer"
+                    />
+                    {newPhotoUrl && (
+                      <div className="mt-2 text-center">
+                        <img src={newPhotoUrl} alt="미리보기" className="max-h-28 mx-auto rounded-xl object-cover shadow-sm" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 mb-1">제목</label>
+                      <input 
+                        type="text" 
+                        placeholder="예: 자립 교실 현장"
+                        value={newPhotoTitle} 
+                        onChange={(e) => setNewPhotoTitle(e.target.value)} 
+                        className="w-full bg-white border border-slate-200 text-xs rounded-lg p-2 focus:ring-1 focus:ring-rose-500 outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-bold text-slate-500 mb-1">작성자</label>
+                      <input 
+                        type="text" 
+                        placeholder="이름/부서" 
+                        value={newPhotoAuthor} 
+                        onChange={(e) => setNewPhotoAuthor(e.target.value)} 
+                        className="w-full bg-white border border-slate-200 text-xs rounded-lg p-2 focus:ring-1 focus:ring-rose-500 outline-none"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex gap-2 justify-end pt-1">
+                    <button 
+                      type="button" 
+                      onClick={() => { setShowPhotoAddModal(false); setNewPhotoUrl(''); }}
+                      className="bg-slate-200 text-slate-700 text-[11px] font-bold px-3 py-1.5 rounded-lg"
+                    >
+                      취소
+                    </button>
+                    <button 
+                      type="submit" 
+                      className="bg-rose-500 text-white text-[11px] font-bold px-4 py-1.5 rounded-lg hover:bg-rose-600"
+                    >
+                      사진 올리기
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {/* 사진 격자형 그리드 리스트 */}
+            <div className="grid grid-cols-2 gap-4">
+              {photos.map(photo => (
+                <div key={photo.id} className="bg-white rounded-2xl overflow-hidden border border-slate-100 shadow-sm flex flex-col justify-between hover:shadow-md transition-all">
+                  <div className="relative group">
+                    <img 
+                      src={photo.imageUrl} 
+                      alt={photo.title} 
+                      className="w-full h-32 object-cover" 
+                      onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1531206715517-5c0ba140e2b8?auto=format&fit=crop&w=600&q=80'; }}
+                    />
+                    <div className="absolute top-2 right-2">
+                      <button 
+                        onClick={() => handleLikePhoto(photo.id)}
+                        className="bg-white/80 backdrop-blur-md hover:bg-white text-rose-500 p-1.5 rounded-full shadow-sm flex items-center justify-center transition-all text-[11px]"
+                      >
+                        ❤️ {photo.likes}
+                      </button>
+                    </div>
+                  </div>
+                  <div className="p-3">
+                    <h3 className="text-xs font-bold text-slate-850 line-clamp-1 leading-tight">{photo.title}</h3>
+                    <div className="flex justify-between items-center mt-2.5 pt-1.5 border-t border-slate-50 text-[9px] text-slate-400">
+                      <span>{photo.author}</span>
+                      <span>{photo.date}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ==========================================
+            TAB 3: 일정 게시판 (SCHEDULE)
+            ========================================== */}
+        {currentTab === 'schedule' && (
+          <div className="p-4 animate-fadeIn">
+            <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5 mb-1">
+              📅 센터 주요 일정표
+            </h2>
+            <p className="text-[10px] text-slate-400 mb-4">사랑과 연대로 만들어가는 6월 자립 프로그램 계획표입니다.</p>
+
+            {/* 신규 일정 추가 카드 */}
+            <div className="mb-5 bg-indigo-50/40 border border-indigo-100 rounded-2xl p-4">
+              <h3 className="text-xs font-bold text-indigo-950 mb-2.5 flex items-center gap-1">
+                <span className="text-sm">📌</span> 센터 신규 일정 올리기
+              </h3>
+              <form onSubmit={handleAddEventSubmit} className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-1">날짜</label>
+                    <input 
+                      type="date" 
+                      value={newEventDate} 
+                      onChange={(e) => setNewEventDate(e.target.value)} 
+                      className="w-full bg-white border border-slate-200 text-xs rounded-lg p-2 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-1">시간</label>
+                    <input 
+                      type="time" 
+                      value={newEventTime} 
+                      onChange={(e) => setNewEventTime(e.target.value)} 
+                      className="w-full bg-white border border-slate-200 text-xs rounded-lg p-2 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-1">카테고리</label>
+                    <select 
+                      value={newEventType} 
+                      onChange={(e) => setNewEventType(e.target.value)}
+                      className="w-full bg-white border border-slate-200 text-xs rounded-lg p-2 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    >
+                      <option value="program">정기 프로그램</option>
+                      <option value="seminar">세미나/교육</option>
+                      <option value="workshop">워크숍/행사</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-semibold text-slate-500 mb-1">일정 제목</label>
+                    <input 
+                      type="text" 
+                      placeholder="예: 권익옹호 캠페인"
+                      value={newEventTitle} 
+                      onChange={(e) => setNewEventTitle(e.target.value)} 
+                      className="w-full bg-white border border-slate-200 text-xs rounded-lg p-2 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="text-right">
+                  <button 
+                    type="submit" 
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-1.5 px-4 rounded-lg transition-colors"
+                  >
+                    일정 승인
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            {/* 일정 리스트 목록 */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold text-slate-400">다가오는 주요 계획</h3>
+              {events.sort((a,b) => new Date(a.date) - new Date(b.date)).map(event => {
+                let badgeClass = "bg-rose-50 text-rose-700 border-rose-100";
+                let catText = "정기 프로그램";
+                if (event.type === 'seminar') {
+                  badgeClass = "bg-amber-50 text-amber-700 border-amber-100";
+                  catText = "세미나/교육";
+                } else if (event.type === 'workshop') {
+                  badgeClass = "bg-indigo-50 text-indigo-700 border-indigo-100";
+                  catText = "워크숍/행사";
+                }
+
+                return (
+                  <div key={event.id} className="flex items-center gap-4 p-3.5 border border-slate-50 hover:bg-slate-50 rounded-2xl transition-all">
+                    {/* 일자 뱃지 */}
+                    <div className="flex flex-col items-center justify-center bg-slate-100 text-slate-800 rounded-xl w-14 h-14 shrink-0 shadow-xs">
+                      <span className="text-[9px] font-bold text-slate-400">{event.date.split('-')[1]}월</span>
+                      <span className="text-base font-extrabold leading-none mt-0.5">{event.date.split('-')[2]}</span>
+                    </div>
+
+                    {/* 일정 텍스트 */}
+                    <div className="flex-grow">
+                      <div className="flex items-center gap-1.5 mb-1">
+                        <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full border ${badgeClass}`}>
+                          {catText}
+                        </span>
+                        <span className="text-[10px] text-slate-400 font-semibold">{event.time}</span>
+                      </div>
+                      <h4 className="text-xs font-bold text-slate-800">{event.title}</h4>
+                    </div>
+
+                    {/* 관리자 일정 삭제 트리거 */}
+                    {isAdmin && (
+                      <button 
+                        onClick={() => {
+                          setEvents(events.filter(e => e.id !== event.id));
+                          showToast('🗑️ 일정이 목록에서 배제되었습니다.');
+                        }}
+                        className="text-red-500 hover:text-red-700 font-bold text-xs"
+                      >
+                        삭제
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* ==========================================
+            TAB 4: 동료상담 신청 게시판 (COUNSELING)
+            ========================================== */}
+        {currentTab === 'counseling' && (
+          <div className="p-4 animate-fadeIn">
+
+            {/* 1. 일반 회원 뷰: 비공개 상담 신청 폼 */}
+            {!isAdmin ? (
+              <div className="space-y-4">
+                <div className="bg-gradient-to-tr from-rose-500/5 via-purple-500/5 to-indigo-500/5 border border-rose-100/50 p-4.5 rounded-2xl">
+                  <h2 className="text-sm font-bold text-rose-900 flex items-center gap-1.5">
+                    🤝 1:1 안심 동료상담 신청서
+                  </h2>
+                  <p className="text-[11px] text-slate-600 mt-2 leading-relaxed">
+                    자립생활 정서 지원, 주거 지원 프로그램 매칭 등 장애 당사자인 전문 동료 상담가들이 성심성의껏 함께 고민합니다.<br />
+                    <span className="font-bold text-rose-600">작성해주시는 보안 상담 내역은 오직 앱 제작자(관리자)만이 로그인하여 확인할 수 있으니 안심하셔도 좋습니다.</span>
+                  </p>
+                </div>
+
+                {counselSuccess ? (
+                  <div className="text-center py-10 bg-slate-50 border border-slate-100 rounded-2xl px-4 space-y-3">
+                    <span className="text-4xl">💌</span>
+                    <h3 className="text-sm font-bold text-rose-700">신청서 전달 완료!</h3>
+                    <p className="text-xs text-slate-500 leading-relaxed">
+                      사람사랑양천CIL 전문 상담 파트로 안전하게 암호화 접수되었습니다.<br />
+                      기재하신 번호로 상담 담당자가 영업일 기준 48시간 내에 연락드리겠습니다.
+                    </p>
+                    <button 
+                      onClick={() => setCounselSuccess(false)}
+                      className="bg-rose-500 text-white text-xs font-bold py-2 px-5 rounded-xl mt-2"
+                    >
+                      신청서 추가 작성
+                    </button>
+                  </div>
+                ) : (
+                  <form onSubmit={handleCounselSubmit} className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">성명 <span className="text-rose-500">*</span></label>
+                      <input 
+                        type="text" 
+                        required
+                        placeholder="실명을 입력해 주세요"
+                        value={counselForm.name}
+                        onChange={(e) => setCounselForm({...counselForm, name: e.target.value})}
+                        className="w-full bg-slate-50 focus:bg-white border border-slate-200 text-xs rounded-xl p-3 focus:ring-1 focus:ring-rose-500 outline-none transition-all"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">전화번호 <span className="text-rose-500">*</span></label>
+                      <input 
+                        type="tel" 
+                        required
+                        placeholder="예: 010-1234-5678"
+                        value={counselForm.phone}
+                        onChange={(e) => setCounselForm({...counselForm, phone: e.target.value})}
+                        className="w-full bg-slate-50 focus:bg-white border border-slate-200 text-xs rounded-xl p-3 focus:ring-1 focus:ring-rose-500 outline-none transition-all"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">상담 요망 카테고리</label>
+                      <select 
+                        value={counselForm.category}
+                        onChange={(e) => setCounselForm({...counselForm, category: e.target.value})}
+                        className="w-full bg-slate-50 focus:bg-white border border-slate-200 text-xs rounded-xl p-3 focus:ring-1 focus:ring-rose-500 outline-none transition-all"
+                      >
+                        <option value="주거/자립 부문">🏡 주거/체험홈 자립생활 부문</option>
+                        <option value="직업/교육 부문">💻 사회 교육 및 구직 연계 부문</option>
+                        <option value="일상 생활지원">🤝 활동지원사 바우처 지원 안내</option>
+                        <option value="심리/정서적 지원">❤️ 심리안정 및 정서 교감</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-700 mb-1">상담 신청 세부내용 <span className="text-rose-500">*</span></label>
+                      <textarea 
+                        rows="4"
+                        required
+                        placeholder="독립에 대한 어려움, 자조 모임 참여 의사 등 고민되는 내용을 상세히 남겨주세요."
+                        value={counselForm.content}
+                        onChange={(e) => setCounselForm({...counselForm, content: e.target.value})}
+                        className="w-full bg-slate-50 focus:bg-white border border-slate-200 text-xs rounded-xl p-3 focus:ring-1 focus:ring-rose-500 outline-none transition-all resize-none"
+                      ></textarea>
+                    </div>
+
+                    <button 
+                      type="submit" 
+                      className="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs py-3 px-4 rounded-xl shadow-md shadow-rose-100 transition-colors text-center"
+                    >
+                      상담 신청 비밀 수첩 등록
+                    </button>
+                  </form>
+                )}
+
+                <div className="pt-4 border-t border-slate-100 text-center">
+                  <p className="text-[10px] text-slate-400 leading-relaxed">
+                    💡 테스트해 보고 싶으신가요?<br />
+                    우측 상단 <strong>[제작자 인증]</strong> 버튼을 누르고 비밀번호 <strong>admin123</strong>을 입력하시면, 기밀 대장이 열려 이곳에 접수된 신청 리스트를 실시간 모니터링 관리 가능합니다.
+                  </p>
+                </div>
+              </div>
+            ) : (
+              // 2. 어플 제작자 전용 보안 뷰: 상담 접수 대장
+              <div className="space-y-4 animate-fadeIn">
+                <div className="bg-red-50 border border-red-200 p-4 rounded-2xl flex justify-between items-center">
+                  <div>
+                    <h2 className="text-xs font-bold text-red-800 flex items-center gap-1">
+                      🛡️ [제작자 비공개] 양천CIL 상담 수신 대장
+                    </h2>
+                    <p className="text-[9px] text-red-600 mt-1">접수된 소중한 상담 정보는 개인정보 보장 수칙을 철저히 준수해야 합니다.</p>
+                  </div>
+                  <span className="bg-red-200 text-red-800 font-bold text-[9px] px-2 py-0.5 rounded">보안모드</span>
+                </div>
+
+                <div className="space-y-3">
+                  {counsels.length === 0 ? (
+                    <div className="text-center py-10 text-slate-400 text-xs">
+                      새로 도달한 비밀 상담서가 없습니다.
+                    </div>
+                  ) : (
+                    counsels.map(item => (
+                      <div key={item.id} className="border border-slate-200 rounded-2xl p-4 space-y-3 bg-white shadow-xs">
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <span className="text-xs font-bold text-slate-800">{item.name} 님</span>
+                            <span className="text-[10px] text-slate-400 ml-2">({item.date} 접수)</span>
+                          </div>
+                          <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${item.status === '상담 완료' ? 'bg-slate-100 text-slate-600' : 'bg-rose-100 text-rose-700'}`}>
+                            {item.status}
+                          </span>
+                        </div>
+
+                        <div className="text-[11px] space-y-1 bg-slate-50 p-2.5 rounded-xl border border-slate-100 text-slate-600 leading-relaxed">
+                          <p><strong>연락처:</strong> {item.phone}</p>
+                          <p><strong>상담종류:</strong> {item.category}</p>
+                          <p className="mt-1.5 font-semibold text-slate-800">
+                            <strong>신청사항:</strong> {item.content}
+                          </p>
+                        </div>
+
+                        {/* 제작자 상담 업무 처리 피드백 */}
+                        <div className="flex justify-between items-center pt-2 border-t border-slate-100 text-[10px]">
+                          <div className="flex gap-1.5">
+                            <button 
+                              onClick={() => handleUpdateCounselStatus(item.id, '접수 완료')}
+                              className="bg-rose-50 hover:bg-rose-100 text-rose-700 px-2 py-1 rounded font-bold transition-colors"
+                            >
+                              대기 중
+                            </button>
+                            <button 
+                              onClick={() => handleUpdateCounselStatus(item.id, '상담 완료')}
+                              className="bg-emerald-50 hover:bg-emerald-100 text-emerald-700 px-2 py-1 rounded font-bold transition-colors"
+                            >
+                              상담완료
+                            </button>
+                          </div>
+                          <button 
+                            onClick={() => handleDeleteCounsel(item.id)}
+                            className="text-red-500 hover:text-red-700 font-bold px-1"
+                          >
+                            지우기
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==========================================
+            TAB 5: 자유 게시판 (BOARD)
+            ========================================== */}
+        {currentTab === 'board' && (
+          <div className="p-4 animate-fadeIn">
+            {activePostDetail ? (
+              // 게시글 디테일 뷰
+              <div className="space-y-4">
+                <button 
+                  onClick={() => setActivePostDetail(null)}
+                  className="text-[11px] text-slate-400 hover:text-indigo-600 flex items-center gap-1 font-bold mb-2"
+                >
+                  ⬅️ 뒤로가기 (전체 리스트)
+                </button>
+
+                <div className="border border-slate-100 rounded-2xl p-4 bg-white shadow-sm space-y-3">
+                  <h2 className="text-sm font-bold text-slate-900 leading-snug">{activePostDetail.title}</h2>
+                  <div className="flex items-center justify-between text-[10px] text-slate-400 border-b border-slate-50 pb-2">
+                    <div className="flex gap-2">
+                      <span className="font-bold text-slate-600">{activePostDetail.author}</span>
+                      <span>|</span>
+                      <span>{activePostDetail.date}</span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap pt-1">
+                    {activePostDetail.content}
+                  </p>
+                </div>
+
+                {/* 댓글 렌더링 */}
+                <div className="space-y-2">
+                  <h3 className="text-xs font-bold text-slate-500">
+                    💬 실시간 소통 댓글 ({activePostDetail.comments.length})
+                  </h3>
+
+                  <div className="space-y-2">
+                    {activePostDetail.comments.map(c => (
+                      <div key={c.id} className="bg-slate-50 border border-slate-100 p-3 rounded-xl text-xs space-y-1">
+                        <div className="flex justify-between items-center text-[10px] text-slate-400">
+                          <span className="font-bold text-slate-700">{c.author}</span>
+                          <span>{c.date}</span>
+                        </div>
+                        <p className="text-slate-600">{c.content}</p>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* 댓글 삽입 폼 */}
+                  <div className="flex gap-2 pt-2">
+                    <input 
+                      type="text" 
+                      placeholder="공감과 상처없는 댓글을 작성해 주세요."
+                      value={newCommentText}
+                      onChange={(e) => setNewCommentText(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleAddComment(activePostDetail.id)}
+                      className="flex-grow bg-slate-50 border border-slate-200 text-xs rounded-xl p-2.5 focus:ring-1 focus:ring-indigo-500 outline-none"
+                    />
+                    <button 
+                      onClick={() => handleAddComment(activePostDetail.id)}
+                      className="bg-indigo-600 text-white text-xs font-bold px-4 py-2 rounded-xl"
+                    >
+                      등록
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              // 게시글 목록 뷰 및 새 글 쓰기
+              <div className="space-y-5">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h2 className="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                      🗣️ 열린 소통 마당 (자유게시판)
+                    </h2>
+                    <p className="text-[10px] text-slate-400 mt-0.5">양천 센터 구성원과 소통하는 유쾌하고 자유로운 사랑방입니다.</p>
+                  </div>
+                </div>
+
+                {/* 새로운 글 올리기 폼 */}
+                <div className="bg-slate-50 border border-slate-100 rounded-2xl p-4">
+                  <h3 className="text-xs font-bold text-slate-800 mb-2.5 flex items-center gap-1">
+                    ✏️ 자유롭게 이야기 쓰기
+                  </h3>
+                  <form onSubmit={handleAddPostSubmit} className="space-y-2.5">
+                    <div className="grid grid-cols-3 gap-2">
+                      <input 
+                        type="text" 
+                        placeholder="작성자" 
+                        value={newPostAuthor}
+                        onChange={(e) => setNewPostAuthor(e.target.value)}
+                        className="bg-white border border-slate-200 text-xs rounded-lg p-2 focus:ring-1 focus:ring-indigo-500 outline-none"
+                      />
+                      <input 
+                        type="text" 
+                        placeholder="게시글 대제목" 
+                        value={newPostTitle}
+                        onChange={(e) => setNewPostTitle(e.target.value)}
+                        className="col-span-2 bg-white border border-slate-200 text-xs rounded-lg p-2 focus:ring-1 focus:ring-indigo-500 outline-none"
+                      />
+                    </div>
+                    <textarea 
+                      rows="3"
+                      placeholder="내용을 소신 있게 남겨주세요. (모두가 공감하는 따뜻한 글을 지향합니다.)"
+                      value={newPostContent}
+                      onChange={(e) => setNewPostContent(e.target.value)}
+                      className="w-full bg-white border border-slate-200 text-xs rounded-lg p-2 focus:ring-1 focus:ring-indigo-500 outline-none resize-none"
+                    ></textarea>
+                    <div className="text-right">
+                      <button 
+                        type="submit" 
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs py-1.5 px-4 rounded-lg transition-colors"
+                      >
+                        글 등록하기
+                      </button>
+                    </div>
+                  </form>
+                </div>
+
+                {/* 자유게시글 정렬 리스트 */}
+                <div className="space-y-3">
+                  <h3 className="text-xs font-bold text-slate-400">등록되어 있는 이야기</h3>
+                  {posts.map(post => (
+                    <div 
+                      key={post.id}
+                      onClick={() => setActivePostDetail(post)}
+                      className="border border-slate-100 hover:border-indigo-100 rounded-2xl p-4 bg-white shadow-xs cursor-pointer hover:shadow-sm transition-all"
+                    >
+                      <div className="flex items-center justify-between mb-1">
+                        <h4 className="text-xs font-bold text-slate-850 line-clamp-1">{post.title}</h4>
+                        <span className="text-[9px] text-slate-400 shrink-0 ml-2">{post.date}</span>
+                      </div>
+                      <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">{post.content}</p>
+
+                      <div className="flex items-center justify-between mt-3 pt-2 border-t border-slate-50 text-[10px]">
+                        <span className="text-slate-400">글쓴이: <strong className="text-slate-600">{post.author}</strong></span>
+                        <div className="flex items-center gap-1.5">
+                          <span className="bg-rose-50 text-rose-700 font-bold px-2 py-0.5 rounded-full text-[9px]">
+                            💬 댓글 {post.comments.length}
+                          </span>
+                          {isAdmin && (
+                            <button 
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPosts(posts.filter(p => p.id !== post.id));
+                                showToast('🗑️ 게시글이 즉시 삭제되었습니다.');
+                              }}
+                              className="text-red-500 hover:text-red-700 font-bold px-1"
+                            >
+                              삭제
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+      </main>
+
+      {/* 3. 제작자 로그인 인증 팝업 모달 */}
+      {showAdminModal && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4 backdrop-blur-xs animate-fadeIn">
+          <div className="bg-white rounded-3xl p-6 max-w-xs w-full shadow-2xl space-y-4">
+            <div className="text-center">
+              <span className="text-3xl">🔑</span>
+              <h3 className="text-sm font-bold text-slate-800 mt-2">어플 제작자(관리자) 인증</h3>
+              <p className="text-[10px] text-slate-400 mt-1">상담 비밀 대장을 열람하기 위해 제작자 암호가 필요합니다.</p>
+            </div>
+
+            <form onSubmit={handleAdminLogin} className="space-y-3">
+              <div>
+                <input 
+                  type="password" 
+                  autoFocus
+                  placeholder="비밀번호 입력"
+                  value={adminPasswordInput}
+                  onChange={(e) => setAdminPasswordInput(e.target.value)}
+                  className="w-full bg-slate-50 border border-slate-200 text-xs rounded-2xl p-3 focus:ring-1 focus:ring-rose-500 outline-none text-center"
+                />
+                {adminError && <p className="text-[9px] text-red-500 mt-1.5 text-center">{adminError}</p>}
+              </div>
+
+              <div className="flex gap-2">
+                <button 
+                  type="button" 
+                  onClick={() => { setShowAdminModal(false); setAdminPasswordInput(''); setAdminError(''); }}
+                  className="w-1/2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs py-2 px-3 rounded-xl transition-colors"
+                >
+                  취소
+                </button>
+                <button 
+                  type="submit" 
+                  className="w-1/2 bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs py-2 px-3 rounded-xl transition-colors shadow-md shadow-rose-100"
+                >
+                  인증 완료
+                </button>
+              </div>
+            </form>
+
+            <div className="bg-slate-50 p-2.5 rounded-xl text-center border border-slate-100">
+              <span className="text-[10px] text-slate-400">🔑 테스트 비밀번호: <strong className="text-rose-600">admin123</strong></span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 4. 하단 고정형 모바일 맞춤 탭 바 */}
+      <nav className="fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-100 shadow-lg">
+        <div className="max-w-md mx-auto px-2 h-16 flex items-center justify-around">
+
+          <button 
+            onClick={() => { setCurrentTab('home'); setActivePostDetail(null); }}
+            className={`flex flex-col items-center justify-center w-14 h-12 rounded-2xl transition-all ${currentTab === 'home' ? 'text-rose-500 scale-105' : 'text-slate-400 hover:text-slate-600'}`}
+          >
+            <span className="text-lg">🏠</span>
+            <span className="text-[9px] font-bold mt-0.5">홈</span>
+          </button>
+
+          <button 
+            onClick={() => { setCurrentTab('photos'); setActivePostDetail(null); }}
+            className={`flex flex-col items-center justify-center w-14 h-12 rounded-2xl transition-all ${currentTab === 'photos' ? 'text-rose-500 scale-105' : 'text-slate-400 hover:text-slate-600'}`}
+          >
+            <span className="text-lg">📸</span>
+            <span className="text-[9px] font-bold mt-0.5">사진첩</span>
+          </button>
+
+          <button 
+            onClick={() => { setCurrentTab('schedule'); setActivePostDetail(null); }}
+            className={`flex flex-col items-center justify-center w-14 h-12 rounded-2xl transition-all ${currentTab === 'schedule' ? 'text-rose-500 scale-105' : 'text-slate-400 hover:text-slate-600'}`}
+          >
+            <span className="text-lg">📅</span>
+            <span className="text-[9px] font-bold mt-0.5">일정</span>
+          </button>
+
+          <button 
+            onClick={() => { setCurrentTab('counseling'); setActivePostDetail(null); }}
+            className={`flex flex-col items-center justify-center w-14 h-12 rounded-2xl transition-all ${currentTab === 'counseling' ? 'text-rose-500 scale-105' : 'text-slate-400 hover:text-slate-600'}`}
+          >
+            <span className="text-lg">🤝</span>
+            <span className="text-[9px] font-bold mt-0.5">상담신청</span>
+          </button>
+
+          <button 
+            onClick={() => { setCurrentTab('board'); setActivePostDetail(null); }}
+            className={`flex flex-col items-center justify-center w-14 h-12 rounded-2xl transition-all ${currentTab === 'board' ? 'text-rose-500 scale-105' : 'text-slate-400 hover:text-slate-600'}`}
+          >
+            <span className="text-lg">🗣️</span>
+            <span className="text-[9px] font-bold mt-0.5">자유글</span>
+          </button>
+
+        </div>
+      </nav>
+
+    </div>
+  );
+}
+
+```
